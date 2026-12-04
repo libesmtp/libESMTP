@@ -88,6 +88,16 @@ have_strcasecmp = cc.has_function('strcasecmp')
 have_memrchr = cc.has_header_symbol('string.h', 'memrchr',
                                     args: '-D_GNU_SOURCE')
 have_localtime_r = cc.has_function('localtime_r')
+have_gnu_strerror_r = cc.compiles('''
+#define _GNU_SOURCE
+#include <string.h>
+int main(void)
+{
+  char buf[32];
+  char *s = strerror_r(0, buf, sizeof(buf));
+  return s == 0;
+}
+''', args: '-Werror', name: 'GNU strerror_r')
 have_gmtoff = cc.has_member('struct tm', 'tm_gmtoff',
                             args: '-D_GNU_SOURCE',
                             prefix: '#include <time.h>')
@@ -131,8 +141,8 @@ conf.set('HAVE_GETHOSTNAME', 1, description : 'POSIX.1-2001, POSIX.1-2008.')
 conf.set('HAVE_GETTIMEOFDAY', true, description : 'POSIX.1-2001, obsolete POSIX.1-2008.')
 conf.set('HAVE_LIBCRYPTO', ssldep.found().to_int())
 conf.set('HAVE_LWRES_NETDB_H', lwresdep.found().to_int())
-conf.set10('HAVE_STRERROR_R', not gnu_source)
-conf.set10('HAVE_GNU_STRERROR_R', gnu_source)
+conf.set10('HAVE_STRERROR_R', not (gnu_source and have_gnu_strerror_r))
+conf.set10('HAVE_GNU_STRERROR_R', gnu_source and have_gnu_strerror_r)
 conf.set('HAVE_UNAME', 1)
 
 conf.set10('HAVE_LOCALTIME_R', have_localtime_r)
